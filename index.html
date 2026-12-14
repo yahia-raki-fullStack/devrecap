@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevRecap 2026 — your GitHub year in review</title>
+<meta name="description" content="Type any GitHub username and get an animated, shareable recap of your coding year.">
+<meta property="og:title" content="DevRecap 2026 — your GitHub year in review">
+<meta property="og:description" content="Top languages, best repo, your coding clock and your developer persona. Try it with your username.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --ink: #f3f1ea;
+    --muted: #8b8f9c;
+    --line: #232733;
+    --acid: #c6f432;
+    --pink: #ff5ca8;
+    --sky: #4cc9f0;
+    --amber: #ffb547;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- landing ---------- */
+  #landing {
+    position: fixed; inset: 0;
+    display: grid; place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(60vmax 60vmax at 85% -10%, #c6f43222, transparent 60%),
+      radial-gradient(50vmax 50vmax at -10% 110%, #ff5ca81f, transparent 60%),
+      var(--bg);
+  }
+  .landing-inner { width: min(640px, 100%); }
+  .tag {
+    display: inline-block;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--acid); border: 1px solid #c6f43255; border-radius: 999px;
+    padding: 6px 12px; margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(44px, 9vw, 96px);
+    line-height: .92; letter-spacing: -.04em; font-weight: 700;
+  }
+  h1 em { font-style: normal; color: var(--acid); }
+  .lede { color: var(--muted); font-size: 18px; margin: 22px 0 36px; max-width: 46ch; line-height: 1.5; }
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  .field {
+    flex: 1 1 260px; display: flex; align-items: center;
+    background: #141821; border: 1px solid var(--line); border-radius: 14px;
+    padding: 0 16px; transition: border-color .2s;
+  }
+  .field:focus-within { border-color: var(--acid); }
+  .field span { color: var(--muted); }
+  .field input {
+    flex: 1; background: none; border: 0; outline: 0; color: var(--ink);
+    font: 500 18px "JetBrains Mono", monospace; padding: 16px 4px;
+  }
+  .btn {
+    background: var(--acid); color: #0b0d12; border: 0; border-radius: 14px;
+    padding: 16px 26px; font-weight: 700; font-size: 17px;
+    transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .hint { margin-top: 16px; font-size: 14px; color: var(--muted); }
+  .hint a { color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  #error { margin-top: 16px; color: var(--pink); min-height: 1.4em; }
+  .loading .btn { opacity: .6; pointer-events: none; }
+
+  /* ---------- story ---------- */
+  #story { position: fixed; inset: 0; display: none; }
+  #story.on { display: block; }
+  .bars {
+    position: absolute; top: 14px; left: 14px; right: 14px; z-index: 5;
+    display: flex; gap: 6px;
+  }
+  .bar { flex: 1; height: 3px; background: #ffffff22; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  .bar.done i { width: 100%; }
+  .bar.now i { animation: fill var(--dur, 6s) linear forwards; }
+  #story.paused .bar.now i { animation-play-state: paused; }
+  @keyframes fill { to { width: 100%; } }
+
+  .topbar {
+    position: absolute; top: 30px; left: 18px; right: 18px; z-index: 5;
+    display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted);
+  }
+  .topbar img { width: 28px; height: 28px; border-radius: 50%; }
+  .topbar .x { margin-left: auto; background: none; border: 0; color: var(--ink); font-size: 26px; line-height: 1; }
+
+  .slide {
+    position: absolute; inset: 0; display: none;
+    padding: 96px 28px 64px;
+    align-items: center; justify-content: center;
+  }
+  .slide.on { display: flex; }
+  .slide .inner { width: min(720px, 100%); }
+  .kicker { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .big { font-size: clamp(64px, 16vw, 168px); font-weight: 700; line-height: .9; letter-spacing: -.05em; }
+  .h2 { font-size: clamp(30px, 6vw, 56px); font-weight: 700; line-height: 1.02; letter-spacing: -.03em; }
+  .sub { color: var(--muted); font-size: 19px; margin-top: 18px; line-height: 1.45; max-width: 44ch; }
+
+  .tap { position: absolute; top: 0; bottom: 0; width: 34%; z-index: 4; }
+  .tap.l { left: 0; } .tap.r { right: 0; width: 66%; }
+
+  /* reveal animation for slide children */
+  .slide.on .rv { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.on .rv:nth-child(2) { animation-delay: .12s; }
+  .slide.on .rv:nth-child(3) { animation-delay: .24s; }
+  .slide.on .rv:nth-child(4) { animation-delay: .36s; }
+  .slide.on .rv:nth-child(5) { animation-delay: .48s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+
+  /* slide themes */
+  .s-hello { background: radial-gradient(80vmax 80vmax at 50% 120%, #c6f43230, transparent 60%); }
+  .s-years { background: var(--acid); color: #0b0d12; }
+  .s-years .kicker, .s-years .sub { color: #0b0d12aa; }
+  .s-langs { background: radial-gradient(70vmax 70vmax at 100% 0%, #4cc9f02a, transparent 60%); }
+  .s-repo  { background: var(--pink); color: #0b0d12; }
+  .s-repo .kicker, .s-repo .sub { color: #0b0d12b0; }
+  .s-clock { background: radial-gradient(70vmax 70vmax at 0% 100%, #ffb5472a, transparent 60%); }
+  .s-persona { background: #14171f; }
+  .s-share { background: radial-gradient(70vmax 70vmax at 50% 0%, #c6f43222, transparent 60%); }
+
+  .hello-av { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--acid); margin-bottom: 28px; }
+
+  .lang-row { display: grid; grid-template-columns: 130px 1fr 48px; align-items: center; gap: 14px; margin: 14px 0; }
+  .lang-row .name { font-weight: 500; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lang-row .track { height: 28px; background: #ffffff0d; border-radius: 8px; overflow: hidden; }
+  .lang-row .fillbar { height: 100%; width: 0; border-radius: 8px; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
+  .lang-row .pct { text-align: right; color: var(--muted); font-size: 14px; }
+
+  .repo-card {
+    margin-top: 28px; background: #0b0d12; color: var(--ink); border-radius: 20px; padding: 26px;
+    box-shadow: 10px 10px 0 #0b0d12;
+  }
+  .repo-card .rname { font-size: 26px; font-weight: 700; word-break: break-word; }
+  .repo-card .rdesc { color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .repo-card .stats { display: flex; gap: 22px; margin-top: 18px; font-size: 15px; flex-wrap: wrap; }
+
+  .clock-wrap { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+  #clock { width: 300px; height: 300px; flex: none; }
+  .clock-wrap .txt { flex: 1 1 240px; }
+
+  .persona-emoji { font-size: 88px; line-height: 1; margin-bottom: 18px; }
+  .traits { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .traits span { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+
+  #story.light .bar { background: #0b0d1222; }
+  #story.light .bar i { background: #0b0d12; }
+  #story.light .topbar, #story.light .topbar .x, #story.light .foot { color: #0b0d12b0; }
+  #card { width: min(640px, 100%, 95vh); max-width: 640px; height: auto; border-radius: 18px; display: block; box-shadow: 0 30px 80px #000a; }
+  .share-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; position: relative; z-index: 6; }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 500;
+    transition: transform .3s; z-index: 20;
+  }
+  .toast.on { transform: translateX(-50%) translateY(0); }
+  .foot { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); z-index: 5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide.on .rv { animation: none; }
+    .lang-row .fillbar { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<section id="landing">
+  <div class="landing-inner">
+    <span class="tag mono">// year in review · 2026</span>
+    <h1>Your code year,<br><em>replayed.</em></h1>
+    <p class="lede">Type any GitHub username. Get your top languages, best repo, coding clock and developer persona, with a card you can share.</p>
+    <form id="form" autocomplete="off">
+      <label class="field"><span class="mono">github.com/</span><input id="user" placeholder="username" spellcheck="false" aria-label="GitHub username"></label>
+      <button class="btn" type="submit">Replay my year →</button>
+    </form>
+    <p class="hint">No sign-in, runs in your browser on public data. Try <a data-u="torvalds">torvalds</a>, <a data-u="gaearon">gaearon</a> or <a data-u="sindresorhus">sindresorhus</a>.</p>
+    <p id="error" role="alert"></p>
+  </div>
+</section>
+
+<!-- ================= STORY ================= -->
+<section id="story" aria-live="polite">
+  <div class="bars" id="bars"></div>
+  <div class="topbar"><img id="tb-av" alt=""><span id="tb-name" class="mono"></span><button class="x" id="close" aria-label="Close">×</button></div>
+  <div class="tap l" id="prev"></div><div class="tap r" id="next"></div>
+  <div id="slides"></div>
+  <div class="foot mono">tap / → next · ← back · space pause</div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = "https://api.github.com";
+const YEAR = new Date().getFullYear();
+
+const LANG_COLORS = {
+  JavaScript:"#f1e05a", TypeScript:"#3178c6", Python:"#3572A5", Java:"#b07219", Go:"#00ADD8",
+  Rust:"#dea584", C:"#8a8a8a", "C++":"#f34b7d", "C#":"#178600", Ruby:"#e0115f", PHP:"#4F5D95",
+  Swift:"#F05138", Kotlin:"#A97BFF", Dart:"#00B4AB", HTML:"#e34c26", CSS:"#663399", Shell:"#89e051",
+  Vue:"#41b883", Svelte:"#ff3e00", "Jupyter Notebook":"#DA5B0B", Lua:"#000080", Elixir:"#6e4a7e",
+  Scala:"#c22d40", Haskell:"#5e5086", Zig:"#ec915c", Nix:"#7e7eff", SCSS:"#c6538c"
+};
+const FALLBACK = ["#c6f432","#ff5ca8","#4cc9f0","#ffb547","#a78bfa"];
+
+/* ---------- data ---------- */
+async function gh(path) {
+  const r = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (r.status === 404) throw new Error("That username doesn't exist on GitHub.");
+  if (r.status === 403 || r.status === 429) throw new Error("GitHub's free API limit was hit (60 lookups an hour). Try again in a bit.");
+  if (!r.ok) throw new Error("GitHub didn't answer (" + r.status + "). Try again.");
+  return r.json();
+}
+
+async function load(username) {
+  const [user, repos, events] = await Promise.all([
+    gh(`/users/${encodeURIComponent(username)}`),
+    gh(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=pushed`),
+    gh(`/users/${encodeURIComponent(username)}/events/public?per_page=100`).catch(() => [])
+  ]);
+  return analyse(user, repos, events);
+}
+
+function analyse(user, repos, events) {
+  const own = repos.filter(r => !r.fork);
+  const stars = own.reduce((s, r) => s + r.stargazers_count, 0);
+  const forks = own.reduce((s, r) => s + r.forks_count, 0);
+  const newThisYear = own.filter(r => new Date(r.created_at).getFullYear() === YEAR).length;
+  const activeThisYear = own.filter(r => new Date(r.pushed_at).getFullYear() === YEAR).length;
+
+  // languages, weighted so recent work counts more
+  const langMap = {};
+  own.forEach(r => {
+    if (!r.language) return;
+    const w = new Date(r.pushed_at).getFullYear() === YEAR ? 2 : 1;
+    langMap[r.language] = (langMap[r.language] || 0) + w;
+  });
+  const langTotal = Object.values(langMap).reduce((a, b) => a + b, 0) || 1;
+  const langs = Object.entries(langMap).sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([name, n], i) => ({ name, pct: Math.round(n / langTotal * 100), color: LANG_COLORS[name] || FALLBACK[i] }));
+
+  const topRepo = [...own].sort((a, b) => (b.stargazers_count - a.stargazers_count) || (new Date(b.pushed_at) - new Date(a.pushed_at)))[0] || null;
+
+  // coding clock from recent public events (local time)
+  const hours = new Array(24).fill(0), days = new Array(7).fill(0);
+  let commits = 0;
+  events.forEach(e => {
+    const d = new Date(e.created_at);
+    hours[d.getHours()]++; days[d.getDay()]++;
+    if (e.type === "PushEvent") commits += (e.payload && (e.payload.size || (e.payload.commits || []).length)) || 1;
+  });
+  const totalEv = events.length;
+  const peakHour = totalEv ? hours.indexOf(Math.max(...hours)) : null;
+  const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const peakDay = totalEv ? dayNames[days.indexOf(Math.max(...days))] : null;
+  const weekendShare = totalEv ? (days[0] + days[6]) / totalEv : 0;
+  const nightShare = totalEv ? hours.reduce((s, n, h) => s + ((h >= 22 || h < 5) ? n : 0), 0) / totalEv : 0;
+
+  const yearsOn = Math.max(0, (Date.now() - new Date(user.created_at)) / 3.15576e10);
+
+  return {
+    login: user.login, name: user.name || user.login, avatar: user.avatar_url,
+    followers: user.followers, publicRepos: user.public_repos, since: new Date(user.created_at).getFullYear(),
+    yearsOn, stars, forks, newThisYear, activeThisYear, langs, topRepo,
+    hours, totalEv, peakHour, peakDay, weekendShare, nightShare, commits,
+    persona: persona({ peakHour, weekendShare, nightShare, langs, stars, newThisYear, totalEv })
+  };
+}
+
+function persona(d) {
+  if (!d.totalEv) return { emoji: "🧘", title: "The Quiet Builder", line: "No public noise lately. The best work often ships quietly.", traits: ["low-key", "deliberate", "heads-down"] };
+  if (d.nightShare > 0.35) return { emoji: "🦉", title: "The Night Owl", line: "Your best ideas land after 10pm, when the notifications stop.", traits: ["late commits", "deep focus", "coffee-powered"] };
+  if (d.weekendShare > 0.4) return { emoji: "🏕️", title: "The Weekend Hacker", line: "Weekdays pay the bills. Weekends are for the projects you love.", traits: ["side projects", "curious", "relentless"] };
+  if (d.peakHour !== null && d.peakHour < 9) return { emoji: "🌅", title: "The Early Bird", line: "You ship before most people open their laptop.", traits: ["morning focus", "disciplined", "first to merge"] };
+  if (d.langs.length >= 4 && d.langs[0].pct < 40) return { emoji: "🦎", title: "The Polyglot", line: "Right tool for the job, whatever language that takes.", traits: ["versatile", "fast learner", d.langs.length + " languages"] };
+  if (d.newThisYear >= 8) return { emoji: "🚀", title: "The Launcher", line: "Idea on Monday, repo on Tuesday. You start things.", traits: ["prolific", "experimental", "builder"] };
+  return { emoji: "⚙️", title: "The Steady Shipper", line: "Consistent, focused, reliable. The teammate everyone wants.", traits: ["9-to-5 flow", "consistent", "dependable"] };
+}
+
+/* ---------- formatting ---------- */
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
+const hourLabel = h => h === null ? "—" : (h % 12 || 12) + (h < 12 ? " am" : " pm");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ---------- slides ---------- */
+function buildSlides(d) {
+  const L = d.langs;
+  const yrs = d.yearsOn < 1 ? "<1" : Math.floor(d.yearsOn);
+  const r = d.topRepo;
+  const list = [
+    { cls: "s-hello", dur: 4500, html: `
+      <img class="hello-av rv" src="${esc(d.avatar)}" alt="">
+      <div class="kicker rv mono">@${esc(d.login)} · ${YEAR}</div>
+      <div class="h2 rv">Hey ${esc(d.name.split(" ")[0])}.<br>Let's replay your year in code.</div>` },
+    { cls: "s-years", dur: 5500, html: `
+      <div class="kicker rv mono">on github since ${d.since}</div>
+      <div class="big rv"><span data-count="${d.publicRepos}">0</span></div>
+      <div class="h2 rv">public repos</div>
+      <p class="sub rv">${yrs} year${yrs === 1 ? "" : "s"} of building in public. ${d.activeThisYear} of your repos got pushes in ${YEAR}${d.newThisYear ? `, and ${d.newThisYear} ${d.newThisYear === 1 ? "is" : "are"} brand new` : ""}.</p>` },
+    { cls: "s-langs", dur: 6500, html: L.length ? `
+      <div class="kicker rv mono">your stack</div>
+      <div class="h2 rv">You speak <span style="color:${L[0].color}">${esc(L[0].name)}</span>${L.length > 1 ? " fluently" : ""}.</div>
+      <div class="rv" style="margin-top:30px">${L.map(l => `
+        <div class="lang-row"><div class="name">${esc(l.name)}</div>
+        <div class="track"><div class="fillbar" data-w="${l.pct}" style="background:${l.color}"></div></div>
+        <div class="pct mono">${l.pct}%</div></div>`).join("")}</div>` : `
+      <div class="kicker rv mono">your stack</div><div class="h2 rv">A blank canvas.</div>
+      <p class="sub rv">No public code with a detected language yet. Next year's recap is yours to write.</p>` },
+    { cls: "s-repo", dur: 6000, html: r ? `
+      <div class="kicker rv mono">your flagship</div>
+      <div class="h2 rv">${r.stargazers_count ? "The one people starred most." : "The one you kept coming back to."}</div>
+      <div class="repo-card rv">
+        <div class="rname mono">${esc(r.name)}</div>
+        <div class="rdesc">${esc(r.description || "No description, just vibes and code.")}</div>
+        <div class="stats mono"><span>★ ${fmt(r.stargazers_count)}</span><span>⑂ ${fmt(r.forks_count)}</span>${r.language ? `<span>● ${esc(r.language)}</span>` : ""}</div>
+      </div>
+      <p class="sub rv">Across all your repos: <b>${fmt(d.stars)}</b> stars and <b>${fmt(d.forks)}</b> forks.</p>` : `
+      <div class="kicker rv mono">your flagship</div><div class="h2 rv">Still to come.</div>
+      <p class="sub rv">No public repos of your own yet. Your first one could be next week.</p>` },
+    { cls: "s-clock", dur: 6500, html: `
+      <div class="kicker rv mono">your coding clock · last 90 days</div>
+      <div class="clock-wrap rv">
+        <canvas id="clock" width="600" height="600"></canvas>
+        <div class="txt">
+          <div class="h2">${d.totalEv ? `Peak hour: <span style="color:var(--amber)">${hourLabel(d.peakHour)}</span>` : "All quiet."}</div>
+          <p class="sub">${d.totalEv ? `Busiest day: <b>${d.peakDay}</b>. ${d.commits ? `<b>${fmt(d.commits)}</b> commits pushed across ${d.totalEv} public events.` : `${d.totalEv} public events.`}` : "No public activity in the last 90 days."}</p>
+        </div>
+      </div>` },
+    { cls: "s-persona", dur: 6000, html: `
+      <div class="kicker rv mono">your developer persona</div>
+      <div class="persona-emoji rv">${d.persona.emoji}</div>
+      <div class="big rv" style="font-size:clamp(48px,11vw,112px)">${d.persona.title}</div>
+      <p class="sub rv">${d.persona.line}</p>
+      <div class="traits rv mono">${d.persona.traits.map(t => `<span>${esc(t)}</span>`).join("")}</div>` },
+    { cls: "s-share", dur: 0, html: `
+      <div class="kicker rv mono">your card</div>
+      <canvas id="card" width="1200" height="630" class="rv"></canvas>
+      <div class="share-actions rv">
+        <button class="btn" id="dl">Download card</button>
+        <button class="btn ghost" id="copy">Copy my link</button>
+        <button class="btn ghost" id="again">Try another</button>
+      </div>` }
+  ];
+  $("#slides").innerHTML = list.map((s, i) => `<div class="slide ${s.cls}" data-i="${i}"><div class="inner">${s.html}</div></div>`).join("");
+  $("#bars").innerHTML = list.map(() => `<div class="bar"><i></i></div>`).join("");
+  return list;
+}
+
+/* ---------- canvas drawings ---------- */
+function drawClock(d) {
+  const c = $("#clock"); if (!c) return;
+  const x = c.getContext("2d"), cx = 300, cy = 300, R0 = 92, R1 = 270;
+  const max = Math.max(1, ...d.hours);
+  x.clearRect(0, 0, 600, 600);
+  x.strokeStyle = "#232733"; x.lineWidth = 2;
+  [R0, R1].forEach(r => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); });
+  let t0 = null;
+  const step = ts => {
+    t0 ??= ts; const p = Math.min(1, (ts - t0) / 1000), e = 1 - Math.pow(1 - p, 3);
+    x.clearRect(0, 0, 600, 600);
+    x.strokeStyle = "#232733"; x.lineWidth = 2;
+    [R0, R1].forEach(r => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); });
+    d.hours.forEach((n, h) => {
+      const a0 = (h / 24) * Math.PI * 2 - Math.PI / 2 + 0.02, a1 = ((h + 1) / 24) * Math.PI * 2 - Math.PI / 2 - 0.02;
+      const r = R0 + (R1 - R0) * (n / max) * e;
+      x.beginPath(); x.arc(cx, cy, Math.max(R0 + 2, r), a0, a1); x.arc(cx, cy, R0, a1, a0, true); x.closePath();
+      x.fillStyle = h === d.peakHour ? "#ffb547" : (h >= 22 || h < 5) ? "#4cc9f0aa" : "#f3f1ea55";
+      x.fill();
+    });
+    x.fillStyle = "#8b8f9c"; x.font = "500 22px JetBrains Mono"; x.textAlign = "center"; x.textBaseline = "middle";
+    [["12a", 0], ["6a", 6], ["12p", 12], ["6p", 18]].forEach(([s, h]) => {
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2; x.fillText(s, cx + Math.cos(a) * 58, cy + Math.sin(a) * 58);
+    });
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+async function drawCard(d) {
+  const c = $("#card"), x = c.getContext("2d"), W = 1200, H = 630;
+  await document.fonts.ready;
+  x.fillStyle = "#0b0d12"; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W, 0, 0, W, 0, 700); g.addColorStop(0, "#c6f43240"); g.addColorStop(1, "#c6f43200");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const g2 = x.createRadialGradient(0, H, 0, 0, H, 600); g2.addColorStop(0, "#ff5ca830"); g2.addColorStop(1, "#ff5ca800");
+  x.fillStyle = g2; x.fillRect(0, 0, W, H);
+
+  // avatar
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = d.avatar + (d.avatar.includes("?") ? "&" : "?") + "s=240"; });
+    x.save(); x.beginPath(); x.arc(130, 130, 62, 0, Math.PI * 2); x.clip(); x.drawImage(img, 68, 68, 124, 124); x.restore();
+    x.strokeStyle = "#c6f432"; x.lineWidth = 5; x.beginPath(); x.arc(130, 130, 64, 0, Math.PI * 2); x.stroke();
+  } catch (e) { /* avatar is optional */ }
+
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  x.fillStyle = "#c6f432"; x.font = "500 22px JetBrains Mono"; x.fillText(`DEVRECAP · ${YEAR}`, 220, 108);
+  x.fillStyle = "#f3f1ea"; x.font = "700 52px Space Grotesk";
+  x.fillText(clip(x, d.name, 900), 220, 168);
+
+  x.font = "700 80px Space Grotesk";
+  x.fillText(`${d.persona.emoji} ${d.persona.title}`, 68, 320);
+
+  const stats = [
+    [fmt(d.publicRepos), "repos"], [fmt(d.stars), "stars"],
+    [d.langs[0] ? d.langs[0].name : "—", "top language"], [hourLabel(d.peakHour), "peak hour"]
+  ];
+  stats.forEach(([v, k], i) => {
+    const sx = 68 + i * 275;
+    x.fillStyle = "#f3f1ea"; x.font = "700 46px Space Grotesk"; x.fillText(clip(x, v, 250), sx, 440);
+    x.fillStyle = "#8b8f9c"; x.font = "500 20px JetBrains Mono"; x.fillText(k.toUpperCase(), sx, 474);
+  });
+
+  // language strip
+  let lx = 68; const lw = W - 136;
+  const sum = d.langs.reduce((s, l) => s + l.pct, 0) || 1;
+  if (d.langs.length) d.langs.forEach(l => { const w = lw * l.pct / sum; x.fillStyle = l.color; x.fillRect(lx, 530, w, 14); lx += w; });
+  else { x.fillStyle = "#232733"; x.fillRect(lx, 530, lw, 14); }
+
+  x.fillStyle = "#8b8f9c"; x.font = "500 20px JetBrains Mono";
+  x.fillText(`@${d.login}`, 68, 590);
+  x.textAlign = "right"; x.fillText("replay yours → " + location.host + location.pathname.replace(/index\.html$/, ""), W - 68, 590);
+}
+function clip(x, s, max) { if (x.measureText(s).width <= max) return s; while (s.length && x.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
+
+/* ---------- story player ---------- */
+let slides = [], idx = 0, timer = null, data = null, paused = false;
+
+function show(i) {
+  idx = Math.max(0, Math.min(slides.length - 1, i));
+  clearTimeout(timer);
+  document.querySelectorAll(".slide").forEach((el, j) => el.classList.toggle("on", j === idx));
+  document.querySelectorAll(".bar").forEach((b, j) => {
+    b.classList.remove("now", "done"); b.querySelector("i").style.animation = "none"; void b.offsetWidth; b.querySelector("i").style.animation = "";
+    if (j < idx) b.classList.add("done");
+    if (j === idx) { b.style.setProperty("--dur", (slides[j].dur || 1) + "ms"); slides[j].dur ? b.classList.add("now") : b.classList.add("done"); }
+  });
+  const el = document.querySelector(`.slide[data-i="${idx}"]`);
+  $("#story").classList.toggle("light", el.matches(".s-years, .s-repo"));
+  // counters
+  el.querySelectorAll("[data-count]").forEach(n => countUp(n, +n.dataset.count));
+  // bars
+  setTimeout(() => el.querySelectorAll(".fillbar").forEach(b => b.style.width = b.dataset.w + "%"), 250);
+  if (el.querySelector("#clock")) drawClock(data);
+  if (el.querySelector("#card")) { drawCard(data); wireShare(); }
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  const s = slides[idx];
+  if (s.dur && !paused) timer = setTimeout(() => show(idx + 1), s.dur);
+}
+function countUp(el, to) {
+  const t0 = performance.now(), D = 1200;
+  const f = t => { const p = Math.min(1, (t - t0) / D); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function togglePause() {
+  paused = !paused; $("#story").classList.toggle("paused", paused);
+  // restarting the bar on resume keeps it simple and in sync with the timer
+  if (!paused) show(idx); else clearTimeout(timer);
+}
+
+function wireShare() {
+  $("#dl").onclick = () => {
+    const a = document.createElement("a");
+    a.download = `devrecap-${YEAR}-${data.login}.png`;
+    try { a.href = $("#card").toDataURL("image/png"); a.click(); }
+    catch { toast("Couldn't export the image in this browser. Take a screenshot instead."); }
+  };
+  $("#copy").onclick = async () => {
+    const url = location.origin + location.pathname + "?u=" + encodeURIComponent(data.login);
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it in your post!"); }
+    catch { toast(url); }
+  };
+  $("#again").onclick = closeStory;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600); }
+
+function openStory(d) {
+  data = d; slides = buildSlides(d); paused = false;
+  $("#tb-av").src = d.avatar; $("#tb-name").textContent = "@" + d.login;
+  $("#landing").style.display = "none"; $("#story").classList.add("on");
+  history.replaceState(null, "", "?u=" + encodeURIComponent(d.login));
+  show(0);
+}
+function closeStory() {
+  clearTimeout(timer); $("#story").classList.remove("on"); $("#landing").style.display = "";
+  history.replaceState(null, "", location.pathname); $("#user").focus();
+}
+
+/* ---------- events ---------- */
+async function go(u) {
+  u = u.trim().replace(/^@/, "").replace(/^https?:\/\/github\.com\//i, "").split("/")[0];
+  if (!u) return;
+  $("#user").value = u; $("#error").textContent = "";
+  const btn = $("#form .btn"); const label = btn.textContent;
+  $("#landing").classList.add("loading"); btn.textContent = "Rewinding…";
+  try { openStory(await load(u)); }
+  catch (e) { $("#error").textContent = e.message; }
+  finally { $("#landing").classList.remove("loading"); btn.textContent = label; }
+}
+$("#form").addEventListener("submit", e => { e.preventDefault(); go($("#user").value); });
+document.querySelectorAll("[data-u]").forEach(a => a.onclick = () => go(a.dataset.u));
+$("#next").onclick = () => show(idx + 1);
+$("#prev").onclick = () => show(idx - 1);
+$("#close").onclick = closeStory;
+document.addEventListener("keydown", e => {
+  if (!$("#story").classList.contains("on")) return;
+  if (e.key === "ArrowRight") show(idx + 1);
+  else if (e.key === "ArrowLeft") show(idx - 1);
+  else if (e.key === " ") { e.preventDefault(); togglePause(); }
+  else if (e.key === "Escape") closeStory();
+});
+
+const q = new URLSearchParams(location.search).get("u");
+if (q) go(q); else $("#user").focus();
+</script>
+</body>
+</html>
