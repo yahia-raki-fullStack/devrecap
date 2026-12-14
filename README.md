@@ -17,8 +17,25 @@ Share a link straight to anyone's recap with `?u=username`.
 - Public GitHub REST API (`/users`, `/repos`, `/events`), called from the browser with no backend or keys
 - Story player with progress bars, tap and keyboard navigation, and pause
 - Respects `prefers-reduced-motion`
+- Containerised with Docker: nginx on Alpine, a health check, a read-only filesystem, gzip, and security headers including a strict Content-Security-Policy
 
-## Run locally
+## Run with Docker
+
+```bash
+docker compose up -d --build
+# open http://localhost:8080
+```
+
+Or without Compose:
+
+```bash
+docker build -t devrecap .
+docker run -d -p 8080:8080 --name devrecap devrecap
+```
+
+The container exposes `/healthz` for health checks. It runs with a read-only root filesystem, and nginx only gets small temporary folders for its cache and pid file.
+
+## Run locally without Docker
 
 ```bash
 python -m http.server 8000
